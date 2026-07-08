@@ -1,5 +1,6 @@
 package ru.netology.crud.repository;
 
+import org.springframework.stereotype.Repository;
 import ru.netology.crud.exception.NotFoundException;
 import ru.netology.crud.model.Post;
 
@@ -10,6 +11,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
+@Repository
 public class PostRepositoryImpl implements PostRepository {
     private final Map<Long, Post> posts = new ConcurrentHashMap<>();
     private final AtomicLong idCounter = new AtomicLong(0);
