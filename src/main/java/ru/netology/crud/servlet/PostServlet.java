@@ -1,10 +1,11 @@
 package ru.netology.crud.servlet;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import ru.netology.crud.config.AppConfig;
+import ru.netology.crud.controller.PostController;
 import ru.netology.crud.exception.NotFoundException;
 import ru.netology.crud.model.Post;
-import ru.netology.crud.repository.PostRepository;
-import ru.netology.crud.repository.PostRepositoryImpl;
 
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
@@ -17,8 +18,20 @@ public class PostServlet extends HttpServlet {
     private static final String CONTENT_TYPE_JSON = "application/json";
     private static final String CHARSET_UTF8 = "UTF-8";
 
-    private final PostRepository repository = new PostRepositoryImpl();
     private final ObjectMapper mapper = new ObjectMapper();
+    private AnnotationConfigApplicationContext context;
+    private PostController controller;
+
+    @Override
+    public void init() {
+        context = new AnnotationConfigApplicationContext(AppConfig.class);
+        controller = context.getBean(PostController.class);
+    }
+
+    @Override
+    public void destroy() {
+        context.close();
+    }
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
@@ -28,17 +41,15 @@ public class PostServlet extends HttpServlet {
             return;
         }
 
-        if (id == null) {
-            writeJson(resp, repository.all());
-            return;
+        try {
+            if (id == null) {
+                writeJson(resp, controller.all());
+            } else {
+                writeJson(resp, controller.getById(id));
+            }
+        } catch (NotFoundException e) {
+            resp.sendError(HttpServletResponse.SC_NOT_FOUND, e.getMessage());
         }
-
-        Post post = repository.getById(id);
-        if (post == null) {
-            resp.sendError(HttpServletResponse.SC_NOT_FOUND);
-            return;
-        }
-        writeJson(resp, post);
     }
 
     @Override
@@ -47,7 +58,7 @@ public class PostServlet extends HttpServlet {
         Post post = mapper.readValue(req.getReader(), Post.class);
 
         try {
-            Post saved = repository.save(post);
+            Post saved = controller.save(post);
             writeJson(resp, saved);
         } catch (NotFoundException e) {
             resp.sendError(HttpServletResponse.SC_NOT_FOUND, e.getMessage());
@@ -63,7 +74,7 @@ public class PostServlet extends HttpServlet {
         }
 
         try {
-            repository.removeById(id);
+            controller.removeById(id);
             resp.setStatus(HttpServletResponse.SC_OK);
         } catch (NotFoundException e) {
             resp.sendError(HttpServletResponse.SC_NOT_FOUND, e.getMessage());
